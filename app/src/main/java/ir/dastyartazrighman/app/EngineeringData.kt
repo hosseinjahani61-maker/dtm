@@ -313,4 +313,12 @@ object NumUtils {
     fun fmt1(v: Double): String = String.format(Locale.US, "%.1f", v)
     fun fmt2(v: Double): String = String.format(Locale.US, "%.2f", v)
     fun fmt3(v: Double): String = String.format(Locale.US, "%.3f", v)
+    fun fmtClean(v: Double): String {
+        val rounded = Math.round(v * 100.0) / 100.0
+        return if (rounded % 1.0 == 0.0) {
+            rounded.toInt().toString()
+        } else {
+            String.format(Locale.US, "%.1f", rounded)
+        }
+    }
 }

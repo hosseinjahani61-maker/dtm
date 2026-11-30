@@ -23,29 +23,64 @@ import kotlin.math.abs
 fun Tab4CompoundMixing() {
     var names by remember { mutableStateOf(listOf("ماده 1", "ماده 2", "ماده 3", "ماده 4")) }
     var percents by remember { mutableStateOf(listOf("70", "20", "7", "3")) }
-    var anchorIndex by remember { mutableIntStateOf(0) }
-    var anchorWeightStr by remember { mutableStateOf("35") }
+
+    // anchorIndex: 0..3 = specific row is anchor; -1 = Total Batch Weight row is anchor
+    var anchorIndex by remember { mutableIntStateOf(-1) }
+    var anchorWeightStr by remember { mutableStateOf("10") }
     var isKgUnit by remember { mutableStateOf(true) }
 
     val parsedPercents = percents.map { it.toDoubleOrNull() ?: 0.0 }
     val totalPercent = parsedPercents.sum()
 
     val anchorWeight = anchorWeightStr.toDoubleOrNull() ?: 0.0
-    val anchorPercent = parsedPercents.getOrElse(anchorIndex) { 0.0 }
 
-    val totalBatchWeight = remember(anchorWeight, anchorPercent) {
-        if (anchorWeight > 0.0 && anchorPercent > 0.0) {
-            anchorWeight * (100.0 / anchorPercent)
-        } else 0.0
+    val totalBatchWeight = remember(anchorIndex, anchorWeight, parsedPercents) {
+        if (anchorIndex == -1) {
+            anchorWeight
+        } else {
+            val anchorPct = parsedPercents.getOrElse(anchorIndex) { 0.0 }
+            if (anchorWeight > 0.0 && anchorPct > 0.0) {
+                anchorWeight * (100.0 / anchorPct)
+            } else 0.0
+        }
     }
 
     val calculatedWeights = remember(totalBatchWeight, parsedPercents, anchorIndex, anchorWeight) {
         if (totalBatchWeight > 0.0) {
             parsedPercents.mapIndexed { idx, pct ->
-                if (idx == anchorIndex) anchorWeight else (totalBatchWeight * pct / 100.0)
+                if (anchorIndex == idx) anchorWeight else (totalBatchWeight * pct / 100.0)
             }
         } else {
             listOf(0.0, 0.0, 0.0, 0.0)
+        }
+    }
+
+    // Automatically enforces that sum of percentages is ALWAYS 100.0% (never >100 or <100)
+    fun updatePercentStrict100(editedIndex: Int, rawInput: String) {
+        val cleaned = NumUtils.cleanDecimal(rawInput).take(6)
+        val rawVal = cleaned.toDoubleOrNull() ?: 0.0
+        val clampedVal = rawVal.coerceIn(0.0, 100.0)
+
+        val updated = parsedPercents.toMutableList()
+        updated[editedIndex] = clampedVal
+
+        var diff = 100.0 - updated.sum()
+        // Adjust other rows (starting from row 3 downwards, skipping editedIndex) so total is strictly 100%
+        val adjustOrder = listOf(3, 2, 1, 0).filter { it != editedIndex }
+        for (idx in adjustOrder) {
+            if (abs(diff) < 0.001) break
+            val current = updated[idx]
+            val nextVal = (current + diff).coerceIn(0.0, 100.0)
+            diff -= (nextVal - current)
+            updated[idx] = nextVal
+        }
+
+        percents = updated.mapIndexed { idx, v ->
+            if (idx == editedIndex && (cleaned.isEmpty() || cleaned.endsWith("."))) {
+                if (rawVal <= 100.0) cleaned else "100"
+            } else {
+                NumUtils.fmtClean(v)
+            }
         }
     }
 
@@ -93,6 +128,7 @@ fun Tab4CompoundMixing() {
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
+                // Header Row
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -126,9 +162,10 @@ fun Tab4CompoundMixing() {
                     )
                 }
 
+                // 4 Material Rows
                 for (i in 0 until 4) {
-                    val isAnchor = (i == anchorIndex)
-                    val rowBg = if (isAnchor) Color(0xFFFFF8E1) else Color.Transparent
+                    val isRowAnchor = (anchorIndex == i)
+                    val rowBg = if (isRowAnchor) Color(0xFFFFF8E1) else Color.Transparent
 
                     Row(
                         modifier = Modifier
@@ -153,9 +190,7 @@ fun Tab4CompoundMixing() {
                         OutlinedTextField(
                             value = percents[i],
                             onValueChange = { newVal ->
-                                val copy = percents.toMutableList()
-                                copy[i] = NumUtils.cleanDecimal(newVal).take(6)
-                                percents = copy
+                                updatePercentStrict100(i, newVal)
                             },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -164,7 +199,7 @@ fun Tab4CompoundMixing() {
                         )
 
                         OutlinedTextField(
-                            value = if (isAnchor) {
+                            value = if (isRowAnchor) {
                                 anchorWeightStr
                             } else {
                                 if (totalBatchWeight > 0.0) NumUtils.fmt2(calculatedWeights[i]) else ""
@@ -178,8 +213,8 @@ fun Tab4CompoundMixing() {
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             textStyle = LocalTextStyle.current.copy(
                                 fontSize = 13.sp,
-                                fontWeight = if (isAnchor) FontWeight.Bold else FontWeight.SemiBold,
-                                color = if (isAnchor) Color(0xFFB45309) else Color(0xFF146C2E),
+                                fontWeight = if (isRowAnchor) FontWeight.Bold else FontWeight.SemiBold,
+                                color = if (isRowAnchor) Color(0xFFB45309) else Color(0xFF146C2E),
                                 textAlign = TextAlign.Center
                             ),
                             modifier = Modifier.weight(1.2f)
@@ -189,12 +224,16 @@ fun Tab4CompoundMixing() {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 }
 
-                val isPercentValid = abs(totalPercent - 100.0) < 0.01
+                // Editable Total Row at Bottom
+                val isTotalAnchor = (anchorIndex == -1)
+                val totalRowBg = if (isTotalAnchor) Color(0xFFFFF8E1) else MaterialTheme.colorScheme.primaryContainer
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.primaryContainer)
-                        .padding(vertical = 12.dp, horizontal = 8.dp),
+                        .background(totalRowBg)
+                        .padding(vertical = 8.dp, horizontal = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -205,38 +244,38 @@ fun Tab4CompoundMixing() {
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.weight(1.1f)
                     )
+
                     Text(
                         text = "${NumUtils.fmt1(totalPercent)} %",
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center,
-                        color = if (isPercentValid) Color(0xFF146C2E) else Color(0xFFB3261E),
+                        color = Color(0xFF146C2E),
                         modifier = Modifier.weight(1.0f)
                     )
-                    Text(
-                        text = if (totalBatchWeight > 0.0) "${NumUtils.fmt2(totalBatchWeight)} $unitShort" else "0 $unitShort",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+
+                    OutlinedTextField(
+                        value = if (isTotalAnchor) {
+                            anchorWeightStr
+                        } else {
+                            if (totalBatchWeight > 0.0) NumUtils.fmt2(totalBatchWeight) else ""
+                        },
+                        onValueChange = { newVal ->
+                            anchorIndex = -1
+                            anchorWeightStr = NumUtils.cleanDecimal(newVal).take(10)
+                        },
+                        placeholder = { Text("وزن کل ($unitShort)", fontSize = 11.sp) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        textStyle = LocalTextStyle.current.copy(
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isTotalAnchor) Color(0xFFB45309) else MaterialTheme.colorScheme.onPrimaryContainer,
+                            textAlign = TextAlign.Center
+                        ),
                         modifier = Modifier.weight(1.2f)
                     )
                 }
-            }
-        }
-
-        if (abs(totalPercent - 100.0) >= 0.01) {
-            Card(
-                shape = RoundedCornerShape(10.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFDAD6)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "توجه: مجموع درصد وزنی مواد در حال حاضر ${NumUtils.fmt1(totalPercent)}٪ است. برای فرمولاسیون استاندارد، جمع درصدها باید برابر ۱۰۰٪ باشد.",
-                    color = Color(0xFF410002),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(10.dp)
-                )
             }
         }
 
@@ -252,7 +291,7 @@ fun Tab4CompoundMixing() {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "۱. درصد وزنی ماده ۱ تا ۴ را در ستون میانی وارد کنید. ۲. فقط مقدار یکی از مواد را در ستون آخر بنویسید (ردیف زردرنگ مبنا)؛ سیستم بلافاصله مقدار سایر مواد و مجموع کل را محاسبه می‌کند.",
+                    text = "۱. مجموع درصد وزنی مواد همواره دقیقاً روی ۱۰۰٪ قفل است و با تغییر درصد هر ماده، درصد باقیمانده به‌صورت خودکار تنظیم می‌شود. ۲. می‌توانید وزن کل (مثلاً ۱۰ کیلوگرم) را در ردیف «مجموع کل» وارد کنید یا مقدار یکی از مواد را بنویسید تا وزن سایر اجزا فوراً محاسبه شود.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

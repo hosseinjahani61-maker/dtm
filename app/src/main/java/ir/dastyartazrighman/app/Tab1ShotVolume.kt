@@ -53,9 +53,15 @@ fun Tab1ShotVolume() {
         PI * (screwDiameter / 20.0).pow(2.0)
     } else 0.0
 
+    val pureStrokeMm = if (screwAreaCm2 > 0 && pureMeltVolumeCm3 > 0) {
+        (pureMeltVolumeCm3 / screwAreaCm2) * 10.0
+    } else 0.0
+
     val meteringStrokeMm = if (screwAreaCm2 > 0 && meteringVolumeCm3 > 0) {
         (meteringVolumeCm3 / screwAreaCm2) * 10.0
     } else 0.0
+
+    val cushionMm = (meteringStrokeMm - pureStrokeMm).coerceAtLeast(0.0)
 
     val maxStrokeMm = selectedMachine.screwStrokeMm
     val strokeUsagePercent = if (maxStrokeMm != null && maxStrokeMm > 0 && meteringStrokeMm > 0) {
@@ -242,7 +248,14 @@ fun Tab1ShotVolume() {
                     ResultLine("چگالی مذاب در دمای ${meltTemp.toInt()}°C:", "${NumUtils.fmt3(effectiveMeltDensity)} g/cm³")
                     ResultLine("حجم مذاب خالص:", "${NumUtils.fmt1(pureMeltVolumeCm3)} cm³")
                     ResultLine("حجم بارگیری نهایی (با کوشن):", "${NumUtils.fmt1(meteringVolumeCm3)} cm³", highlight = true)
-                    ResultLine("کورس بارگیری ماردون:", "${NumUtils.fmt1(meteringStrokeMm)} mm", highlight = true)
+                    ResultLine("کورس خالص تزریق (بدون کوشن):", "${NumUtils.fmt1(pureStrokeMm)} میلی‌متر")
+                    ResultLine(
+                        label = "مقدار کوشن (بالشتک مذاب):",
+                        value = "${NumUtils.fmt1(cushionMm)} میلی‌متر (${NumUtils.fmt1(cushionPercent)}%)",
+                        highlight = true,
+                        valueColor = MaterialTheme.colorScheme.primary
+                    )
+                    ResultLine("کورس بارگیری کل ماردون:", "${NumUtils.fmt1(meteringStrokeMm)} میلی‌متر", highlight = true)
 
                     if (strokeUsagePercent != null) {
                         val statusText = when {
