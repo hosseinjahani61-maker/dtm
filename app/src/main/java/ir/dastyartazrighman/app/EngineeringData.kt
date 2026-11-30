@@ -5,16 +5,16 @@ import java.util.Locale
 data class PolymerSpec(
     val code: String,
     val persianName: String,
-    val solidDensity: Double,       // g/cm3 at room temp
-    val meltDensityRef: Double,     // g/cm3 at suggestedMeltTemp
-    val thermalExpCoeff: Double,    // volumetric thermal expansion / C (~0.0005 - 0.0008)
-    val suggestedMeltTemp: Double,  // C
-    val suggestedMoldTemp: Double,  // C
-    val suggestedEjectTemp: Double, // C
-    val thermalDiffusivity: Double, // mm2/s (alpha)
-    val clampFactorMin: Double,     // ton/cm2
-    val clampFactorMax: Double,     // ton/cm2
-    val clampFactorDefault: Double  // ton/cm2
+    val solidDensity: Double,
+    val meltDensityRef: Double,
+    val thermalExpCoeff: Double,
+    val suggestedMeltTemp: Double,
+    val suggestedMoldTemp: Double,
+    val suggestedEjectTemp: Double,
+    val thermalDiffusivity: Double,
+    val clampFactorMin: Double,
+    val clampFactorMax: Double,
+    val clampFactorDefault: Double
 )
 
 data class MachineSpec(
@@ -229,7 +229,6 @@ object EngineeringDatabase {
         )
     )
 
-    // Data extracted directly from company machine table (Battenfeld&POOLAD + list machine)
     val machines = listOf(
         MachineSpec(1, "TM 500/210 (Ø30)", 50, 30.0, 150.0, 95.0, "320×320", "ماشین 11"),
         MachineSpec(2, "POOLAD 90 (Ø30)", 90, 30.0, 170.0, 113.0, "360×360", "ماشین 62"),

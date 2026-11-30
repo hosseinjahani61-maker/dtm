@@ -93,7 +93,6 @@ fun Tab4CompoundMixing() {
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                // Table Header
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -127,7 +126,6 @@ fun Tab4CompoundMixing() {
                     )
                 }
 
-                // 4 Material Rows
                 for (i in 0 until 4) {
                     val isAnchor = (i == anchorIndex)
                     val rowBg = if (isAnchor) Color(0xFFFFF8E1) else Color.Transparent
@@ -191,7 +189,6 @@ fun Tab4CompoundMixing() {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 }
 
-                // Total Row at the Bottom
                 val isPercentValid = abs(totalPercent - 100.0) < 0.01
                 Row(
                     modifier = Modifier
@@ -255,8 +252,7 @@ fun Tab4CompoundMixing() {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "۱. درصد وزنی ماده ۱ تا ۴ را در ستون میانی وارد کنید.
-۲. فقط مقدار یکی از مواد را در ستون آخر بنویسید (ردیف زردرنگ مبنا)؛ سیستم بلافاصله مقدار سایر مواد و مجموع کل را محاسبه می‌کند.",
+                    text = "۱. درصد وزنی ماده ۱ تا ۴ را در ستون میانی وارد کنید. ۲. فقط مقدار یکی از مواد را در ستون آخر بنویسید (ردیف زردرنگ مبنا)؛ سیستم بلافاصله مقدار سایر مواد و مجموع کل را محاسبه می‌کند.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

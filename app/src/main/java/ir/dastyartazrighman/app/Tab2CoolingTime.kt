@@ -19,7 +19,7 @@ import kotlin.math.pow
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Tab2CoolingTime() {
-    var selectedPolymer by remember { mutableStateOf(EngineeringDatabase.polymers[0]) } // PP
+    var selectedPolymer by remember { mutableStateOf(EngineeringDatabase.polymers[0]) }
     var polymerDropdownExpanded by remember { mutableStateOf(false) }
 
     var thicknessStr by remember { mutableStateOf("") }

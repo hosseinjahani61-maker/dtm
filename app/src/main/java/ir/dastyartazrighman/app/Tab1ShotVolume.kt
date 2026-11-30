@@ -18,10 +18,10 @@ import kotlin.math.pow
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Tab1ShotVolume() {
-    var selectedMachine by remember { mutableStateOf(EngineeringDatabase.machines[7]) } // TM 2100/1000
+    var selectedMachine by remember { mutableStateOf(EngineeringDatabase.machines[7]) }
     var machineDropdownExpanded by remember { mutableStateOf(false) }
 
-    var selectedPolymer by remember { mutableStateOf(EngineeringDatabase.polymers[3]) } // ABS
+    var selectedPolymer by remember { mutableStateOf(EngineeringDatabase.polymers[3]) }
     var polymerDropdownExpanded by remember { mutableStateOf(false) }
 
     var meltTempStr by remember { mutableStateOf(NumUtils.fmt1(selectedPolymer.suggestedMeltTemp)) }

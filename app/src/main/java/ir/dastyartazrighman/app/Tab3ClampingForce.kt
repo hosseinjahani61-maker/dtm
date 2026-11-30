@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Tab3ClampingForce() {
-    var selectedPolymer by remember { mutableStateOf(EngineeringDatabase.polymers[3]) } // ABS
+    var selectedPolymer by remember { mutableStateOf(EngineeringDatabase.polymers[3]) }
     var polymerDropdownExpanded by remember { mutableStateOf(false) }
 
     var projectedAreaStr by remember { mutableStateOf("") }
